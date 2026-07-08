@@ -1,6 +1,6 @@
 # Firebase Crashlytics Forwarder
 
-This repository deploys Cloud Functions that forward Firebase Crashlytics alert events to an alert-agent webhook.
+This repository deploys Cloud Functions that forward Firebase Crashlytics alert events to any webhook endpoint.
 
 ## Forwarded alert triggers
 
@@ -25,28 +25,29 @@ firebase login
 Run script from repository root:
 
 ```bash
-./scripts/deploy-forwarder.sh <PROJECT_ID> <ALERT_AGENT_WEBHOOK_URL> <CRASHLYTICS_WEBHOOK_SECRET>
+./scripts/deploy-forwarder.sh <PROJECT_ID> <FORWARD_WEBHOOK_URL> <CRASHLYTICS_WEBHOOK_SECRET>
 ```
 
 Example:
 
 ```bash
-./scripts/deploy-forwarder.sh my-firebase-project https://agent.example.com/v1/crashlytics/alerts my-shared-secret
+./scripts/deploy-forwarder.sh my-firebase-project https://webhook.example.com/crashlytics my-shared-secret
 ```
 
 What the script does:
 
 1. Installs dependencies in `functions` automatically.
-2. Creates `functions/.env.<PROJECT_ID>` with `ALERT_AGENT_WEBHOOK_URL`.
+2. Creates `functions/.env.<PROJECT_ID>` with `FORWARD_WEBHOOK_URL`.
 3. Uses command arguments for project ID and shared secret.
 4. Sets secret `CRASHLYTICS_WEBHOOK_SECRET` in target project.
 5. Deploys all functions to the target project.
+6. If deploy fails with first-time Eventarc permission propagation errors, waits 3 minutes (with progress logs) and retries once.
 
 ## Why deploy asks for URL input
 
-The function uses Firebase params (`defineString("ALERT_AGENT_WEBHOOK_URL")`), so Firebase CLI expects the value in a params env file such as `functions/.env.<PROJECT_ID>`.
+The function uses Firebase params (`defineString("FORWARD_WEBHOOK_URL")`), so Firebase CLI expects the value in a params env file such as `functions/.env.<PROJECT_ID>`.
 
-Passing `ALERT_AGENT_WEBHOOK_URL=... firebase deploy ...` in front of the command may still trigger an interactive prompt in some environments.
+Passing `FORWARD_WEBHOOK_URL=... firebase deploy ...` in front of the command may still trigger an interactive prompt in some environments.
 
 The deploy script avoids this prompt by writing `functions/.env.<PROJECT_ID>` before deploy.
 
@@ -63,7 +64,7 @@ npm --prefix functions ci
 2. Create params file:
 
 ```bash
-printf "ALERT_AGENT_WEBHOOK_URL=%s\n" "https://agent.example.com/v1/crashlytics/alerts" > "functions/.env.<PROJECT_ID>"
+printf "FORWARD_WEBHOOK_URL=%s\n" "https://webhook.example.com/crashlytics" > "functions/.env.<PROJECT_ID>"
 ```
 
 3. Set secret:
@@ -80,5 +81,5 @@ firebase deploy --only functions --project <PROJECT_ID>
 
 ## Notes
 
-- Use the same `CRASHLYTICS_WEBHOOK_SECRET` as alert-agent configuration.
+- Use the same `CRASHLYTICS_WEBHOOK_SECRET` as your receiver-side signature verification configuration.
 - Crashlytics alert triggers are project-scoped, so each Firebase project must deploy this function set.

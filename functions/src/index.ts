@@ -9,7 +9,7 @@ import {
 import {defineSecret, defineString} from "firebase-functions/params";
 
 const webhookSecret = defineSecret("CRASHLYTICS_WEBHOOK_SECRET");
-const webhookUrl = defineString("ALERT_AGENT_WEBHOOK_URL");
+const webhookUrl = defineString("FORWARD_WEBHOOK_URL");
 const options = {secrets: [webhookSecret], retry: true};
 
 type CrashlyticsEvent = {
@@ -47,7 +47,7 @@ async function forward(eventType: string, event: CrashlyticsEvent): Promise<void
     body,
   });
   if (!response.ok) {
-    throw new Error(`Alert agent returned HTTP ${response.status}`);
+    throw new Error(`Webhook endpoint returned HTTP ${response.status}`);
   }
 }
 
