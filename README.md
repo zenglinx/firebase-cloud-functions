@@ -22,28 +22,21 @@ firebase login
 
 ## Deploy to any Firebase project
 
-1. Create `functions/.env` from `functions/.env.example`.
-2. Fill values:
+Run script from repository root:
 
 ```bash
-PROJECT_ID=my-firebase-project
-ALERT_AGENT_WEBHOOK_URL=https://agent.example.com/v1/crashlytics/alerts
-CRASHLYTICS_WEBHOOK_SECRET=your-shared-secret
+./scripts/deploy-forwarder.sh <PROJECT_ID> <ALERT_AGENT_WEBHOOK_URL> <CRASHLYTICS_WEBHOOK_SECRET>
 ```
 
-3. Optional project-specific overrides:
-
-- Create `functions/.env.<PROJECT_ID>` if you want to override values for one project.
-
-4. Run script from repository root:
+Example:
 
 ```bash
-./scripts/deploy-forwarder.sh
+./scripts/deploy-forwarder.sh my-firebase-project https://agent.example.com/v1/crashlytics/alerts my-shared-secret
 ```
 
 What the script does:
 
-1. Reads `functions/.env` and optional `functions/.env.<PROJECT_ID>`.
+1. Uses command arguments for project ID, webhook URL, and shared secret.
 2. Sets secret `CRASHLYTICS_WEBHOOK_SECRET` in target project.
 3. Deploys all functions to the target project.
 
@@ -51,16 +44,14 @@ What the script does:
 
 If you do not use the script:
 
-1. Prepare env file with `PROJECT_ID` and `ALERT_AGENT_WEBHOOK_URL`.
-2. Set `CRASHLYTICS_WEBHOOK_SECRET` in Firebase secrets for that project.
-3. Run:
+1. Set `CRASHLYTICS_WEBHOOK_SECRET` in Firebase secrets for that project.
+2. Run deploy with webhook URL:
 
 ```bash
-firebase deploy --only functions --project <PROJECT_ID>
+ALERT_AGENT_WEBHOOK_URL=https://agent.example.com/v1/crashlytics/alerts firebase deploy --only functions --project <PROJECT_ID>
 ```
 
 ## Notes
 
-- `functions/.env.example` includes all required variables.
 - Use the same `CRASHLYTICS_WEBHOOK_SECRET` as alert-agent configuration.
 - Crashlytics alert triggers are project-scoped, so each Firebase project must deploy this function set.
