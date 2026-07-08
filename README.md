@@ -36,19 +36,46 @@ Example:
 
 What the script does:
 
-1. Uses command arguments for project ID, webhook URL, and shared secret.
-2. Sets secret `CRASHLYTICS_WEBHOOK_SECRET` in target project.
-3. Deploys all functions to the target project.
+1. Installs dependencies in `functions` automatically.
+2. Creates `functions/.env.<PROJECT_ID>` with `ALERT_AGENT_WEBHOOK_URL`.
+3. Uses command arguments for project ID and shared secret.
+4. Sets secret `CRASHLYTICS_WEBHOOK_SECRET` in target project.
+5. Deploys all functions to the target project.
+
+## Why deploy asks for URL input
+
+The function uses Firebase params (`defineString("ALERT_AGENT_WEBHOOK_URL")`), so Firebase CLI expects the value in a params env file such as `functions/.env.<PROJECT_ID>`.
+
+Passing `ALERT_AGENT_WEBHOOK_URL=... firebase deploy ...` in front of the command may still trigger an interactive prompt in some environments.
+
+The deploy script avoids this prompt by writing `functions/.env.<PROJECT_ID>` before deploy.
 
 ## Manual deployment flow
 
 If you do not use the script:
 
-1. Set `CRASHLYTICS_WEBHOOK_SECRET` in Firebase secrets for that project.
-2. Run deploy with webhook URL:
+1. Install dependencies:
 
 ```bash
-ALERT_AGENT_WEBHOOK_URL=https://agent.example.com/v1/crashlytics/alerts firebase deploy --only functions --project <PROJECT_ID>
+npm --prefix functions ci
+```
+
+2. Create params file:
+
+```bash
+printf "ALERT_AGENT_WEBHOOK_URL=%s\n" "https://agent.example.com/v1/crashlytics/alerts" > "functions/.env.<PROJECT_ID>"
+```
+
+3. Set secret:
+
+```bash
+printf "%s" "my-shared-secret" | firebase functions:secrets:set CRASHLYTICS_WEBHOOK_SECRET --project <PROJECT_ID>
+```
+
+4. Deploy:
+
+```bash
+firebase deploy --only functions --project <PROJECT_ID>
 ```
 
 ## Notes
